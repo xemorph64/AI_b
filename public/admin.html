@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lead Admin Panel</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; background: #f6f7fb; }
+    h1 { margin: 0 0 16px; }
+    .card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px; border-bottom: 1px solid #ececec; text-align: left; font-size: 14px; }
+    .small { font-size: 12px; color: #666; }
+    input, select, button, textarea { padding: 8px; margin: 4px 0; width: 100%; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Real Estate Leads</h1>
+
+  <div class="card">
+    <h3>Leads</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Priority</th>
+          <th>Name</th>
+          <th>WhatsApp</th>
+          <th>Status</th>
+          <th>Next Action</th>
+        </tr>
+      </thead>
+      <tbody id="leadRows"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Add / Update Property</h3>
+    <div class="grid">
+      <input id="propId" placeholder="Property ID (optional for update)" />
+      <input id="title" placeholder="Title" />
+      <input id="bhk" placeholder="BHK" />
+      <input id="area" placeholder="Area" />
+      <input id="priceMin" type="number" placeholder="Price Min (Lakhs)" />
+      <input id="priceMax" type="number" placeholder="Price Max (Lakhs)" />
+      <select id="purpose"><option>buy</option><option>rent</option><option>invest</option></select>
+      <input id="pdfFilename" placeholder="PDF filename (optional)" />
+    </div>
+    <textarea id="description" placeholder="Description"></textarea>
+    <button onclick="saveProperty()">Save Property</button>
+  </div>
+
+  <script>
+    async function loadLeads() {
+      const res = await fetch('/api/leads');
+      const leads = await res.json();
+      const tbody = document.getElementById('leadRows');
+      tbody.innerHTML = '';
+      for (const lead of leads) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${lead.priority}</td>
+          <td>${lead.name || 'Unknown'}</td>
+          <td>${lead.wa_id}</td>
+          <td>${lead.qualification_status}</td>
+          <td>${lead.next_action}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function saveProperty() {
+      const id = document.getElementById('propId').value.trim();
+      const payload = {
+        title: document.getElementById('title').value,
+        bhk: document.getElementById('bhk').value,
+        area: document.getElementById('area').value,
+        price_min: Number(document.getElementById('priceMin').value),
+        price_max: Number(document.getElementById('priceMax').value),
+        purpose: document.getElementById('purpose').value,
+        description: document.getElementById('description').value,
+        pdf_filename: document.getElementById('pdfFilename').value || null,
+        image_filename: null,
+        is_active: 1,
+      };
+
+      const method = id ? 'PUT' : 'POST';
+      const url = id ? `/api/properties/${id}` : '/api/properties';
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.ok) {
+        alert('Property saved');
+      } else {
+        alert('Failed to save property');
+      }
+    }
+
+    loadLeads();
+    setInterval(loadLeads, 15000);
+  </script>
+</body>
+</html>
